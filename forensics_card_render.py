@@ -3,7 +3,7 @@
 A re-typed row is brighter than its neighbours with a lower error level, since it skipped the original JPEG quantization
 ela_delta ignores background level, so the wrapped labels that break echo_bed_score's gradient don't move it
 Only combined flags, since highlighted substat rows push genuine cards to gap 41 with near-zero ela_delta
-Across the full corpus ELA tracks encoder era and ranked the known forgeries 18th and 24th, see docs/image-integrity.md
+Across the full corpus ELA tracks encoder era and ranked the known forgeries 18th and 24th
 
 Usage:
   py forensics_card_render.py ../r2-backup --out ../forensics/card_render
@@ -211,7 +211,7 @@ def main() -> None:
     for r in sorted(flagged, key=lambda r: -r["combined"])[:20]:
         print(f"  {r['combined']:8.2f}  gap={r['gap']:6.2f} ela_delta={r['ela_delta']:6.2f}  {r['file']}")
     print(f"\nwrote {args.out}/card_render.csv and review_queue.json")
-    print("Review before acting. Do not auto-delete: see docs/image-integrity.md.")
+    print("Review before acting. Do not auto-delete.")
 
 
 if __name__ == "__main__":
