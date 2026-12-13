@@ -97,7 +97,7 @@ Missing-weapon reference cards for the empty-weapon contract: Lucilla `1109` (si
 
 ## Open items
 
-- Residual substat misreads, each a handful per 30,000 echoes: values highlighted as a max roll (the bright box defeats the threshold), `21%` read as `219`, and rows where both render scales return empty. The lever is fine-tuning tessdata on the game font LaguSansBold, not more heuristics
+- Residual substat misreads, each a handful per 30,000 echoes: values highlighted as a max roll (the bright box defeats the threshold), `21%` read as `219`, and rows where both render scales return empty. The lever is fine-tuning tessdata on the card's face, Source Han Sans CN at medium to bold weight, not more heuristics (the font evidence is in [echo-substats.md](echo-substats.md))
 - `resolve_echo_main` with no readable value and no matching name falls to the cost's first legal main, which is HP%. Empty reads are near zero since the grayscale read, but that fallback stays one degradation away from fabricating a stat
 - FLANN's randomized kd-tree wobbles near-tie confidence between runs, so echo identity flips about twice per 30,000 echoes below confidence ~0.07. Treat a lone low-confidence identity diff in a gate as noise. A deterministic matcher or an abstain floor would end it
 - Forte uses the shared thresholded preprocess and misreads 10 as 0 on soft cards. It isn't persisted in builds, so it corrupts the import UI rather than boards. Running the main-strip harness on forte is the cheap first experiment

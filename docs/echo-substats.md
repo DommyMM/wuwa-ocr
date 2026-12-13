@@ -41,4 +41,4 @@ On its 6000-card gate against the RapidOCR-backed reader, every non-echo region 
 
 ## Game font
 
-The client ships every font under `Wuthering Waves/<ver>/Fonts`. The English stat font is `LaguSansBold.otf` (glyph NCC 0.61 against Kanit 0.50 and H7GBK-Heavy 0.46, the Chinese font). Its use is Tesseract fine-tuning and rendering labelled synthetic cells, not template matching.
+The client ships every font under `Wuthering Waves/<ver>/Fonts`. The card's text is `SourceHanSansCN-VF-2.otf` at medium to bold weight, for stat names and values alike. Re-rendered card text scores 0.87 NCC against 0.76 for `LaguSansBold.otf` over 249 words from 8 cards, and Source Han Sans is the best match on 232 of them. `LaguSansBold.otf` is the in-game UI face the scanner reads (0.92 at about -4% tracking on the bag screenshots), not the card's. The font's use is Tesseract fine-tuning and rendering labelled synthetic cells, not template matching.

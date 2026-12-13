@@ -28,7 +28,7 @@ Build C when multilingual import is picked up:
 
 The English path stays one spawn per echo, so English cards don't regress. The response shape doesn't change either, since the frontend localizes display labels from canonical keys.
 
-Beyond stock language packs, the accuracy lever is `tesstrain` traineddata fine-tuned on each language's game font (Lagu for Latin, Motoya for Japanese, SourceHan for Chinese, SUITE for Korean, Kanit for Thai). It should lift the ~66% Chinese ceiling while staying pure Tesseract.
+Beyond stock language packs, the accuracy lever is `tesstrain` traineddata fine-tuned on each language's card font. Latin is Source Han Sans, measured against real cards (see [echo-substats.md](echo-substats.md)). The rest are assumed from the client's font folder and not measured: Motoya for Japanese, Source Han for Chinese, SUITE for Korean, Kanit for Thai. It should lift the ~66% Chinese ceiling while staying pure Tesseract.
 
 Rejected:
 - A runs five languages on every card at ~780 ms per echo, roughly doubling the echo wall
