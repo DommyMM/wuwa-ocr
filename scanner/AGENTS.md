@@ -6,7 +6,7 @@ Reads a player's in-game Echo inventory and emits canonical JSON. Excluded from 
 
 `PLAN.md` holds the architecture, measured evidence, decisions, bug lessons and open work. This file keeps to routing and easy-to-break constraints.
 
-| area | location |
+| Area | Location |
 | --- | --- |
 | Scanner implementation | `wuwa_scanner/` |
 | Regression and benchmark tools | `bench/` |

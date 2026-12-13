@@ -14,7 +14,7 @@ Recognition code lives in `card.py`, vocabularies and templates load in `data.py
 
 ## Per region
 
-| region | method | key decision |
+| Region | Method | Key decision |
 | --- | --- | --- |
 | character | SIFT on the splash, abstain to a letters-only read of the name strip | Splash is language-independent, so it identifies Japanese cards the name read misses |
 | character level | Gold `LV.` pill located by hue, inverted, read at 3x then 2x | Pill floats with name length, so no fixed box holds it, and its right 22% is decorative stripes cropped before reading |
@@ -43,7 +43,7 @@ Recognition code lives in `card.py`, vocabularies and templates load in `data.py
 ## Runtime and dependencies
 
 - Production runs `tessdata_best`, pinned by commit and sha256 in the Dockerfile. Debian's package ships `tessdata_fast`, which read a valid UID on 228 of 300 cards where best read all 300
-- A pytesseract call spawns a process that reloads the model, ~78 ms on Railway against under 5 ms of OCR on a small crop. `tess_batch` runs a list file through one process, byte-identical to separate calls
+- A pytesseract call spawns a process that reloads the model, ~78 ms on Railway against under 5 ms of OCR on a small crop. `tess_batch` runs a list file through one process, byte-identical to separate calls. Spawn cost is a Linux number, so measure a spawn saving there
 - Tesseract is deterministic under load, so parallel captures and sequential re-runs agree read for read. FLANN is the one nondeterministic step (see open items)
 - `requirements.txt` pins every direct dependency to what the production image resolved. `opencv-python-headless`, `numpy` and `Pillow` decide the pixels Tesseract sees, so bumping any of them is an accuracy change that needs a gate in the production image, not a green test suite
 - The process pool is deliberate. A `ThreadPoolExecutor` pushed production median latency from ~690 ms to ~3.9 s
@@ -60,7 +60,7 @@ One percent of cards is hundreds of leaderboard entries, so a change is measured
 
 Run captures in the production image, not on the dev box. The image reproduces production (129 of 130 logged echo regions matched), while Windows differs in OpenCV, numpy, leptonica and libjpeg-turbo even with an identical `eng.traineddata`.
 
-```
+```bash
 docker build -t wuwa-ocr:local backend/
 docker run --rm -v <r2-backup>:/data:ro -v <scratch>:/work:ro -v <scratch>/out:/out \
   -e OMP_THREAD_LIMIT=1 -e LIST=/work/list.txt -e OUT=/out/base.json -e N=6000 \
@@ -69,11 +69,14 @@ docker run --rm -v <r2-backup>:/data:ro -v <scratch>:/work:ro -v <scratch>/out:/
 
 Mount a candidate `card.py` over `/app/card.py` for the second run instead of rebuilding. Bind-mount paths must be Windows-style, since a POSIX `$PWD` from Git Bash doesn't mount. A 6000-card substat A/B takes about 45 minutes on the dev box.
 
+- `capture.py` is not kept in the repo, so rebuild it from the steps above: the seeded shuffle, the per-region diff and the sequential re-run of disputed cases from frozen trees
+- `r2-backup/` predates the card gate, so it holds bag, character and desktop screenshots and an all-black image. An identity flip at confidence 0.1 or below on an image that flips several echoes is junk input, since clean echoes score 0.3 and up.
+
 `optimize_crops.py` sweeps crop boxes offline against a gold-label JSON (shape in its docstring) and never changes runtime coordinates.
 
 ## Rejected approaches
 
-| approach | why rejected |
+| Approach | Why rejected |
 | --- | --- |
 | RapidOCR as a fallback reader | Every worker paid its RAM whether called or not. Banded Tesseract, the pill reader and the name-strip reads replaced every call site with no accuracy loss on the gates |
 | Otsu in the shared `preprocess_region` | Forte's circuit node read 0 on most cards and substats lost 597 rows per 30,000 |
@@ -82,6 +85,9 @@ Mount a candidate `card.py` over `/app/card.py` for the second run instead of re
 | Client-side region crops as the upload | Ten PNG crops averaged ~1.5 MB against a ~350 KB original, and cost ~55 ms of browser CPU for under 1 ms of backend cropping |
 | R2 as the OCR transport | Adds a network hop and makes OCR wait on storage, so OCR consumes the bytes the browser already sent |
 | Proxying the image through Vercel Functions | Vercel would pay function time and origin transfer on every upload |
+| onnxruntime and OMP thread caps as a speedup | 2170 to 2079 ms on 30 images, which is noise |
+| Stacking crops into one `image_to_data` page | Splits `LV.10` into `LV.` and `10`, which zeroed forte. `tess_batch` gives each image its own page, so it is immune. Any single-page stacking must fix the token join and pass a zero-regression diff on `r2-backup/` |
+| `ocrs` (Rust, RTen models) as a faster reader | 5/5 on the scanner's value cells like Tesseract, at 106 ms per process against 108, and 75 ms of that is a text detection net never needed here. Its CLI reads one image per process, it is Latin-only and an early preview. The engine is not the cost, the process spawn is |
 
 Substat and main-strip rejections live in their own docs.
 

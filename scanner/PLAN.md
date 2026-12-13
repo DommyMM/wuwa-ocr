@@ -29,7 +29,7 @@ Sort by level descending so the level floor is an early exit: the first tile bel
 
 ## Recognition per field
 
-| field | method | code | measured |
+| Field | Method | Code | Measured |
 |---|---|---|---|
 | identity | cost prefilter, gradient NCC, hue on near-ties, family-scoped badge | `identify.py`, `tile.py` | 24/24 on `bag_4k_01` |
 | sonata set | set badge scoped to the identified echo's family | `tile.py` | 24/24 |
@@ -48,7 +48,7 @@ Identity is read first and scopes the badge to the echo's family. `card.py` runs
 
 Template-against-template scores per Nightmare pair show no family is blind to all three signals (high means the pair looks alike):
 
-| family | gradient | hue | badge |
+| Family | Gradient | Hue | Badge |
 |---|---|---|---|
 | Viridblaze, Baby Viridblaze, Dwarf Cassowary, Baby Roseshroom | blind (0.86-0.96) | blind (0.91-0.94) | decides |
 | Crownless, Thundering Mephis, Inferno Rider | decides (0.06-0.30) | mixed | mute, sets match base |
@@ -85,7 +85,7 @@ Never dedupe scanner output by content. Row and column are the identity, so two 
 
 Pick the engine per field. On correct crops every engine that ran read the substat values 5/5, so accuracy does not separate them and the choice is speed and packaging. Earlier apparent accuracy differences were all crop bugs.
 
-| engine | speed | exe cost | role |
+| Engine | Speed | Exe cost | Role |
 |---|---|---|---|
 | WinRT (`Windows.Media.Ocr`) | fastest, ~20 ms per echo | none | substat values, `ocr.default_reader` |
 | Tesseract, one process for N cells | next | ~10 MB | level pills (`ocr.level_reader`), value fallback |
@@ -145,14 +145,15 @@ Canonical JSON in our ids is the source of truth, keyed by grid cell. The optimi
 
 Neither exporter exists yet. `py -m wuwa_scanner census` prints per-tile census JSON and `echo` prints one `panel.Echo` record. `Echo.main`, `innate`, `locked` and `equipped_by` stay empty, because `panel.read_substats` drops the main and innate rows and the tile's lock and equipped markers are not read.
 
-## Phases
+## Build order
 
-- Phase 0, recognition core: built, under regression
-- Phase 1, watch mode: grid census by scroll with row-overlap stitching, plus passive capture while the player clicks, with a live "42 of 47 levelled echoes captured" readout and no input injection
-- Phase 2, auto-navigate: opt-in click loop where a producer clicks and polls for panel stability and a worker pool recognises, recognition unchanged
-- Phase 3, packaging: single exe with level floor, output path and progress
+The recognition core is what exists. Three modes follow it, in this order:
 
-Decide the ship language before writing the navigation loop and GUI, gated on Phase 1. A small native binary (Rust with `windows-capture` and egui, or C# AOT) is lighter than Python with PyInstaller, but recognition depends on Tesseract for level pills and on OpenCV SIFT inside `data.determine_element` for same-hue badges, so a native port has to replace both.
+1. Watch mode: grid census by scroll with row-overlap stitching, plus passive capture while the player clicks, with a live "42 of 47 levelled echoes captured" readout and no input injection
+2. Auto-navigate: opt-in click loop where a producer clicks and polls for panel stability and a worker pool recognises, recognition unchanged
+3. Packaging: single exe with level floor, output path and progress
+
+Decide the ship language before writing the navigation loop and GUI, gated on watch mode. A small native binary (Rust with `windows-capture` and egui, or C# AOT) is lighter than Python with PyInstaller, but recognition depends on Tesseract for level pills and on OpenCV SIFT inside `data.determine_element` for same-hue badges, so a native port has to replace both.
 
 ## Risks
 
@@ -171,7 +172,7 @@ Decide the ship language before writing the navigation loop and GUI, gated on Ph
 
 Every failure was silent and structural, and each came from a reader not measuring the thing its field names. None were found by reasoning: all surfaced when a reader ran on a frame it had not been tuned on. A field is not fixed until a frame it has never seen says so, and a fixture that agrees with every reader is not pulling its weight.
 
-| symptom | root cause | rule |
+| Symptom | Root cause | Rule |
 |---|---|---|
 | cost 18/18, then 0/6 on the first cost-3 row | box fitted on an all-cost-4 page sat on background that happened to correlate with "4" | fit on a frame holding every cost |
 | tile-cut cost templates scored 0.715 but read 21/36 | template carried the artwork behind the digit | gate on the top-two margin, never absolute score |
@@ -207,7 +208,7 @@ Run from `backend/scanner/`. Engines under evaluation live in the gitignored `.b
 
 `samples/` holds five labelled 4K captures stored as JPEG q95 (~1.6 MB each vs ~8.2 MB PNG). Every regression passes on the JPEGs, which also stands in for lossy real captures.
 
-| fixture | why it exists |
+| Fixture | Why it exists |
 |---|---|
 | `bag_4k_01.jpg` | identity-labelled 24-tile page with 3 Phantoms, 3 Nightmares and 8 echoes that appear twice |
 | `bag_4k_02.jpg` | two-line substat wrap and a flat DEF |
@@ -224,13 +225,13 @@ Run from `backend/scanner/`. Engines under evaluation live in the gitignored `.b
 3. Capture a second cost-1 frame so the cost-1 masks get a held-out test.
 4. Complete the phantom skins. The frontend `Echoes.json` has no phantom icon for `Reminiscence: Kronaclaw` (60001945) though one exists in game, and probing the `SG_` naming across phantom-less echoes found no other undocumented skin, so the table is stale rather than the convention. `Data/EchoPhantoms/` also lacks `Myriad Snare: Rustfire Chassis` (60002175), which the frontend table has, so rerun `fetch_phantom_icons.py`.
 5. Capture 1920x1080, ultrawide and a non-English client.
-6. Then Phase 1.
+6. Then watch mode.
 
 ## Entry points and packaging
 
-`__main__.py` is the debug CLI (`py -m wuwa_scanner census|echo <frame>`). The shipped exe is watch mode (capture loop, live readout, JSON export), a different program with its own entry point. When Phase 1 lands, split it:
+`__main__.py` is the debug CLI (`py -m wuwa_scanner census|echo <frame>`). The shipped exe is watch mode (capture loop, live readout, JSON export), a different program with its own entry point. When watch mode lands, split it:
 
-```
+```text
 wuwa_scanner/
 ├── __main__.py   # shim: from .cli import main
 ├── cli.py        # debug commands, importable and testable

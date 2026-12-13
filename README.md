@@ -4,8 +4,9 @@ FastAPI service that reads KuroBot build cards for wuwa.build imports, behind th
 
 The service takes the original screenshot, gates it as a genuine 1920x1080 card, crops ten fixed regions and recognizes them on a process pool, streaming each region back as it finishes. The original bytes are stored in R2 under a content-addressed key while recognition runs. Game vocabularies and templates load from `Data/` at import time (`data.py`).
 
-| doc | covers |
+| Doc | Covers |
 | --- | --- |
+| [AGENTS.md](AGENTS.md) | Code map, guardrails and verification |
 | [docs/ocr-recognition.md](docs/ocr-recognition.md) | Recognition design per region, decisions, rejected approaches, gating a change, open items |
 | [docs/echo-substats.md](docs/echo-substats.md) | Banded substat reader and its evidence |
 | [docs/echo-main-strip.md](docs/echo-main-strip.md) | Why the echo main strip skips preprocessing |
@@ -60,7 +61,7 @@ Only JPEG and PNG are accepted, detected from file magic rather than the filenam
 
 ## Environment
 
-| variable | default | purpose |
+| Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `5000` | Listen port |
 | `OCR_WORKERS` | `6` | Process pool size, one worker per heavy region. Production runs `10`, and each worker holds its own templates, so this is the main lever on the RAM bill |

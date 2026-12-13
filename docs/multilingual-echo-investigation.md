@@ -8,7 +8,7 @@ Substat rows render a generic bullet, not a per-stat icon, so icon matching can'
 
 Test set: the scout's strong candidates, 93 Japanese, 4 French and 26 Chinese cards. A name counts as read when it fuzzy-matches a localized alias in `Data/Stats.json` to a canonical stat at WRatio >= 80, spot-checked by eye. The proxy slightly over-credits reads that land on a different valid stat. Speed is the name OCR for all five echoes of one card on the dev box.
 
-| approach | ms per card | match rate |
+| Approach | ms per card | Match rate |
 | --- | ---: | ---: |
 | English only (current) | ~1000 | 38.8% |
 | A: `eng+fra+jpn+chi_sim+chi_tra` on every card | ~3900-4500 | 84% (FR 97.5, JA 88.6, ZH 70.6) |

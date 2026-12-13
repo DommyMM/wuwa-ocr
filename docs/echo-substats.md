@@ -4,7 +4,7 @@
 
 ## Reader
 
-| step | decision | evidence |
+| Step | Decision | Evidence |
 | --- | --- | --- |
 | Bands | Each row read on its own fixed band with `--psm 7`, names and values as separate batches | A band handed to psm 7 can't be dropped |
 | Values | 2x with a digit whitelist, one 3x retry only when the 2x read isn't a legal roll | 2x returns nothing for `21%` and 3x nothing for `9.2%`, and each doubles digits the other reads right, so a legal read is never replaced |
@@ -27,7 +27,7 @@ On its 6000-card gate against the RapidOCR-backed reader, every non-echo region 
 
 ## Rejected approaches
 
-| approach | result |
+| Approach | Result |
 | --- | --- |
 | Value-driven name inference | Flat `ATK 40` read as `Crit Rate 40` and `ATK 50` as `Heavy Attack DMG Bonus 50` |
 | Whole-block names and values paired positionally | One missing name re-paired every row below it, turning drops into silent corruption |

@@ -6,7 +6,7 @@
 
 `preprocess_region` ends in a fixed global threshold at 140, and the main strip is two rows at different brightness: a bright gold value row and a dimmer grey name row. One cutoff can only suit one of them, so on a soft upload the value row survives and the name row breaks into fragments. `image_to_string` then defaults to psm 3, whose layout analysis chokes on the fragments and returns nothing, not even the intact value.
 
-| input to Tesseract | result |
+| Input to Tesseract | Result |
 | --- | --- |
 | `preprocess_region`, psm 3 | `[]` |
 | `preprocess_region`, psm 6 | `['Cot hE', '= 44%']` |
@@ -25,7 +25,7 @@ An empty read is the worst outcome, because `resolve_echo_main` then has no valu
 
 Validated on the 2000 disjoint cards:
 
-| level | old path | grayscale 2x psm 6 | empty reads, old to new |
+| Level | Old path | Grayscale 2x psm 6 | Empty reads, old to new |
 | --- | --- | --- | --- |
 | clean | 99.60% | 99.99% | 0.21% to 0.00% |
 | mild | 90.71% | 99.99% | 6.29% to 0.00% |
@@ -37,7 +37,7 @@ Five real degraded cards went from 11/25 mains correct to 25/25, and 300 clean c
 
 ## Rejected axes
 
-| axis | finding |
+| Axis | Finding |
 | --- | --- |
 | `--psm 7` | 0/2112, since it forces one text line on a two-row strip |
 | Any binarisation | No binarisation had the best success rate across the grid (65%), adaptive threshold the worst (18%), and Otsu lost too |
