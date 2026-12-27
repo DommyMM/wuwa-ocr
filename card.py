@@ -271,9 +271,13 @@ def _parse_main_line(line: str) -> tuple[str, str]:
     return line, ""
 
 
+# Stat icon beside the value reads as a trailing glyph ("HP ¥", "ATK XK"), so a base stat is decided by its first word
+_BASE_MAIN_NAME = re.compile(r"(HP|ATK|DEF)\b", re.IGNORECASE)
+
 def _clean_main_name(raw_name: str, raw_value: str) -> str:
     name = clean_stat_name(raw_name, raw_value)
-    return f"{name}%" if name in ("HP", "ATK", "DEF") else name
+    base = _BASE_MAIN_NAME.match(name)
+    return f"{base[1].upper()}%" if base else name
 
 
 def _tiebreak_main_name(candidates: list[str], tess_name: str | None) -> str | None:

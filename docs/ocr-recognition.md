@@ -27,7 +27,7 @@ Recognition code lives in `card.py`, vocabularies and templates load in `data.py
 | forte | Five nodes in one batched Tesseract spawn | Template matching on `LV.1`-`LV.10` was measured and the classes don't separate |
 | echo identity | Cost badge prefilter, SIFT, badge then icon hue on near ties, family badge for Nightmare variants | Cost narrows the sweep but abstains to all templates when unsure, and promotion to a Nightmare needs SIFT confidence |
 | echo set | HSV histogram, SIFT only inside a hue cluster, color template when SIFT scores zero | Grayscale sets and same-hue sets can't be split by hue alone |
-| echo main | Plain grayscale at 2x, `--psm 6`, resolved against the legal mains for the echo's cost | Fixed threshold shreds the name row, see [echo-main-strip.md](echo-main-strip.md) |
+| echo main | Plain grayscale at 2x, `--psm 6`, resolved against the legal mains for the echo's cost | Fixed threshold shreds the name row, see [echo-main-strip.md](echo-main-strip.md). A base stat is decided by its first word, since its icon reads as a trailing glyph and an unlevelled value matches no main |
 | echo substats | Fixed row bands, see [echo-substats.md](echo-substats.md) | Row drops are a layout failure, so Tesseract is never asked to find rows |
 
 `lb` forces character and weapon level to 90 in the damage calc, so read levels change what a profile and the editor show, not any board score.
