@@ -24,8 +24,8 @@ Recognition code lives in `card.py`, vocabularies and templates load in `data.py
 | weapon level | Its own box, read on both paths | ~6% of weapons aren't level 90, so the old SIFT-accept default was wrong about one build in seventeen |
 | watermark | UID line at 2x with a digit whitelist, corroborated by a free-form 2x read of the whole strip | A wrong 9-digit UID is permanent, so two disagreeing valid reads write no UID |
 | sequences | HSV pale-pixel ratio per node | Deterministic, never needed OCR |
-| forte | Five nodes in one batched Tesseract spawn | Template matching on `LV.1`-`LV.10` was measured and the classes don't separate |
-| echo identity | Cost badge prefilter, SIFT, badge then icon hue on near ties, family badge for Nightmare variants | Cost narrows the sweep but abstains to all templates when unsure, and promotion to a Nightmare needs SIFT confidence |
+| forte | Five nodes in one batched Tesseract spawn | Template matching on `LV.1`-`LV.10` was measured and the classes don't separate. Levels are held to 1 to 10, since the slash can read as a digit, and 0 means unread |
+| echo identity | Cost badge prefilter, SIFT, badge then icon hue on near ties, family badge for Nightmare variants | Cost picks which templates are compared, so a wrong cost names a wrong echo and then a wrong main. The badge is searched a few pixels around its place because slots and uploads shift. Promotion to a Nightmare needs SIFT confidence |
 | echo set | HSV histogram, SIFT only inside a hue cluster, color template when SIFT scores zero | Grayscale sets and same-hue sets can't be split by hue alone |
 | echo main | Plain grayscale at 2x, `--psm 6`, resolved against the legal mains for the echo's cost | Fixed threshold shreds the name row, see [echo-main-strip.md](echo-main-strip.md). A base stat is decided by its first word, since its icon reads as a trailing glyph and an unlevelled value matches no main |
 | echo substats | Fixed row bands, see [echo-substats.md](echo-substats.md) | Row drops are a layout failure, so Tesseract is never asked to find rows |
@@ -35,6 +35,7 @@ Recognition code lives in `card.py`, vocabularies and templates load in `data.py
 ## Contracts and rules
 
 - A blank weapon panel resolves to an empty name and id, and the frontend's `IMPORT_WEAPON_FALLBACKS` fills the signature weapon only then. Weapon recognition must keep returning empty for a panel that draws no weapon
+- An echo slot without a cost badge is empty. Its region is `done` with a null analysis and stays out of the merged result, because the site blocks an upload whose echo is present but unnamed. Text can't decide it, since an empty slot's background reads as junk
 - Echo main values come from `EchoStats.json` once cost and stat are known, never from OCR
 - A short flat substat name is never inferred from its value, since flat ATK and DEF share 40, 50 and 60
 - A dropped row beats a wrong-but-legal row, since a visible gap gets fixed and a plausible number corrupts CV silently
@@ -107,8 +108,9 @@ Missing-weapon reference cards for the empty-weapon contract: Lucilla `1109` (si
 
 - Residual substat misreads, each a handful per 30,000 echoes: values highlighted as a max roll (the bright box defeats the threshold), `21%` read as `219`, and rows where both render scales return empty. The lever is fine-tuning tessdata on the card's face, Source Han Sans CN at medium to bold weight, not more heuristics (the font evidence is in [echo-substats.md](echo-substats.md))
 - `resolve_echo_main` with no readable value and no matching name falls to the cost's first legal main, which is HP%. Empty reads are near zero since the grayscale read, but that fallback stays one degradation away from fabricating a stat
+- Echo templates load without their alpha, so colours hidden under transparent pixels match as if they were art. It affects every template that ships alpha, and thin art suffers most: Reminiscence: Suhsin the Inevitable scores under 0.04 on its own card and is named by its set badge alone. Drawing those templates over the card's background lifts it to about 0.3, and needs the full gate
 - FLANN's randomized kd-tree wobbles near-tie confidence between runs, so echo identity flips about twice per 30,000 echoes below confidence ~0.07. Treat a lone low-confidence identity diff in a gate as noise. A deterministic matcher or an abstain floor would end it
-- Forte uses the shared thresholded preprocess and misreads 10 as 0 on soft cards. It isn't persisted in builds, so it corrupts the import UI rather than boards. Running the main-strip harness on forte is the cheap first experiment
+- Forte uses the shared thresholded preprocess and misreads 10 as 0 on soft cards. The site saves an unread level as 10, so a lower level can be saved wrong, while board scores ignore levels. Running the main-strip harness on forte is the cheap first experiment
 - A light or grey card layout can clip the echo main box (`Havoc DMG` read as `avoc DMG`)
 - Some builds' `source` screenshot key points at the wrong image, and at least one all-black image backs a build row. `lb/cmd/sourceimageaudit` and `cmd/sourceimagematch` exist for this class
 - Stored panel order can permute against read order (44 of 109 disputed panels matched another echo index better), so anything joining `echoPanels[i]` to `echo{i+1}` must tolerate that

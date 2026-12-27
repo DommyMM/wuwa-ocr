@@ -33,7 +33,7 @@ Send one card as `multipart/form-data` with an `image` file field, or as a raw i
 {"type":"done","success":true,"scanId":"00000000-0000-4000-8000-000000000000","analysis":{},"progress":{},"regionErrors":{},"timings":{},"storage":{"result":"stored","elapsedMs":86.4},"sourceImageKey":"0123…cdef.jpg","trainingImageKey":"0123…cdef.jpg","unsupportedLanguage":false}
 ```
 
-- `region` events arrive in completion order with `status` `done` or `error`. Interactive import renders them live, and bulk import reads only `done`
+- `region` events arrive in completion order with `status` `done` or `error`. Interactive import renders them live, and bulk import reads only `done`. An empty echo slot is `done` with a null `analysis` and is missing from the merged `analysis`
 - A card that fails the integrity gate, an unsupported format, a decode failure, a recognition exception or the `OCR_TIMEOUT` deadline ends the stream with one `{"type":"error","success":false,"scanId":…,"error":…}` event. A rejected card reaches neither R2 nor recognition, and the error carries only a message
 - `sourceImageKey` is optimistic: it names the object even while the upload is still running, and it is null when storage is disabled or the upload failed. Builds use it for provenance without waiting on R2
 - `trainingImageKey` is confirmation-only, set once R2 reports `stored` or `already_present`. Issue reports use it

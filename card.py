@@ -592,24 +592,26 @@ def get_element_region(image):
     return image[int(h*0.027):int(h*0.148), int(w*0.654):int(w*0.797)]
 
 
-def get_echo_cost(image: np.ndarray) -> int:
-    """Echo cost by template-matching the cost badge, 0 when unsure"""
-    cost_img = image[9:61, 302:345]
+# Badge sits a few px off in some slots and uploads, so it is searched this far around its usual place
+COST_BADGE_SLACK = 4
+# Echoes score >= 0.49 even on blurred cards, empty slots <= 0.15
+COST_BADGE_FLOOR = 0.3
 
+
+def get_echo_cost(image: np.ndarray) -> int:
+    """Echo cost by template-matching the cost badge, 0 when the slot shows none"""
     if not COST_TEMPLATES:
         return 0
 
-    gray = cv2.cvtColor(cost_img, cv2.COLOR_BGR2GRAY)
-    scores = []
-    for cost, template in COST_TEMPLATES.items():
-        tmpl = template
-        if tmpl.shape != gray.shape:
-            tmpl = cv2.resize(tmpl, (gray.shape[1], gray.shape[0]), interpolation=cv2.INTER_AREA)
-        score = cv2.matchTemplate(gray, tmpl, cv2.TM_CCOEFF_NORMED).max()
-        scores.append((cost, score))
+    slack = COST_BADGE_SLACK
+    gray = cv2.cvtColor(image[9 - slack:61 + slack, 302 - slack:345 + slack], cv2.COLOR_BGR2GRAY)
+    scores = [
+        (cost, cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED).max())
+        for cost, template in COST_TEMPLATES.items()
+    ]
 
     best_cost, best_score = max(scores, key=lambda item: item[1])
-    return best_cost if best_score >= 0.2 else 0
+    return best_cost if best_score >= COST_BADGE_FLOOR else 0
 
 # SIFT confidence needed before the badge may promote a base echo to its Nightmare variant
 # Wrong base-to-Nightmare flips sat at conf <= 0.28 and clean echoes at 0.3+, while demotions need no floor
@@ -1183,7 +1185,8 @@ def _process_card_inner(image, region: str):
         for i, text in enumerate(tess_batch(node_crops)):
             match = re.search(r'(?i)lv\.(\d+)(?:/10)?', text)
             if match:
-                forte_data["levels"][i] = int(match.group(1))
+                # Slash can read as a digit ("10/10" as 10710), and a locked skill shows 0
+                forte_data["levels"][i] = min(max(int(match.group(1)), 1), 10)
 
         return {
             "success": True,
@@ -1196,6 +1199,11 @@ def _process_card_inner(image, region: str):
     elif region == "watermark":
         return {"success": True, "analysis": read_watermark(image)}
     elif region.startswith("echo"):
+        # Empty slot draws no badge, but its background can read as text and matching would still name an echo
+        if get_echo_cost(image) == 0:
+            print("Empty echo slot")
+            return {"success": True, "analysis": None}
+
         # Main stat is read raw here and resolved once the echo's cost is known
         main_img = _crop_region(image, ECHO_REGIONS["main"])
         main_lines = _main_strip_lines(main_img)

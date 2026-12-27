@@ -202,6 +202,19 @@ class StreamContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("r2Ms", done["timings"])
         self.assertIn("storageWaitMs", done["timings"])
 
+    async def test_empty_echo_slot_is_done_but_left_out(self):
+        def empty_last_slot(task):
+            result = successful_region(task)
+            return {**result, "analysis": None} if task[0] == "echo5" else result
+
+        events = await collect_stream(encoded_image(".png"), FakeStore("stored"), empty_last_slot)
+
+        done = events[-1]
+        self.assertTrue(done["success"])
+        self.assertEqual(set(done["analysis"]), set(server.REGION_KEYS) - {"echo5"})
+        self.assertEqual(done["progress"]["echo5"], "done")
+        self.assertEqual(done["regionErrors"], {})
+
     async def test_storage_and_recognition_overlap(self):
         store = FakeStore("stored", delay=0.2)
         recognition_times = []

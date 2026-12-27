@@ -42,7 +42,7 @@ OUTER_COLORS = {
 ECHO_SUB = {
     'icon':       (0,   0,   188, 182, (200, 200, 200)),
     'element':    (None, None, None, None, (0, 255, 200)),   # normalized, drawn from ECHO_ELEMENT_NORM
-    'cost':       (302, 9,   345, 61,  (255, 255, 0)),
+    'cost':       (298, 5,   349, 65,  (255, 255, 0)),
     'main':       (195, 66,  366, 148, (100, 200, 255)),
     'subs_names': (36,  228, 290, 400, (180, 255, 100)),
     'subs_vals':  (290, 228, 359, 400, (255, 180, 100)),

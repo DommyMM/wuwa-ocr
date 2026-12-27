@@ -575,8 +575,10 @@ async def stream_full_import_image(
             region_timings[region] = elapsed_ms
             region_logs[region] = result.get("logs") or []
 
-            if result["success"] and result["analysis"] is not None:
-                analysis[region] = result["analysis"]
+            if result["success"]:
+                # Empty echo slot has no analysis and stays out, which the site imports as an empty slot
+                if result["analysis"] is not None:
+                    analysis[region] = result["analysis"]
                 progress[region] = "done"
                 yield ndjson_event({
                     "type": "region",
