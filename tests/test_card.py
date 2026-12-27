@@ -5,9 +5,11 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
+import cv2
 import numpy as np
 
 import card
+import data
 
 
 def echo_panel(cost: int | None = None, shift: tuple[int, int] = (0, 0)) -> np.ndarray:
@@ -64,6 +66,21 @@ class EchoPanelTests(unittest.TestCase):
                 result = card.process_card(echo_panel(cost), "echo5")
                 self.assertTrue(result["success"])
                 self.assertEqual(result["analysis"] is None, empty)
+
+
+class EchoTemplateTests(unittest.TestCase):
+    def test_every_template_is_drawn_on_the_card_background(self):
+        # A template saved without alpha has leftover colours baked in, which match as art
+        paths = sorted((data.DATA_DIR / "Echoes").glob("*.webp"))
+        self.assertEqual({path.stem for path in paths}, set(data.ICON_TEMPLATES))
+        for path in paths:
+            with self.subTest(echo=path.stem):
+                raw = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+                self.assertEqual(raw.shape[2], 4)
+                clear = raw[:, :, 3] == 0
+                self.assertTrue(clear.any())
+                drawn = data._read_template_image(path, data.ECHO_BACKGROUND)
+                self.assertTrue((drawn[clear] == data.ECHO_BACKGROUND).all())
 
 
 class ForteTests(unittest.TestCase):

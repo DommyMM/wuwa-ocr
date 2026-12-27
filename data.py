@@ -99,14 +99,32 @@ def _load_from_local():
     print(f"Loaded local data: {len(CHARACTER_NAMES)} characters, {len(WEAPON_NAMES)} weapons, {len(ECHO_NAME_MAP)} echoes")
 
 
-def _read_template_image(path: Path):
+# Card colour behind an echo icon (BGR), median over 156 filled slots
+ECHO_BACKGROUND = (25, 13, 17)
+
+def _read_template_image(path: Path, background: tuple | None = None):
+    """Template as BGR, drawn over `background` where it is transparent, None for an empty or unreadable file"""
     data = np.fromfile(str(path), dtype=np.uint8)
     if data.size == 0:
         return None
-    return cv2.imdecode(data, cv2.IMREAD_COLOR)
+    if background is None:
+        return cv2.imdecode(data, cv2.IMREAD_COLOR)
+    img = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
+    if img is None or img.ndim != 3 or img.shape[2] != 4:
+        return img
+    # Transparent pixels still hold leftover colours, and dropping the alpha turns those into art SIFT matches on
+    alpha = img[:, :, 3:] / 255.0
+    return np.round(img[:, :, :3] * alpha + np.array(background) * (1 - alpha)).astype(np.uint8)
 
 
-def load_templates(folder: str, templates: dict, features: dict, target_size: tuple | None = None, key_fn=None) -> int:
+def load_templates(
+    folder: str,
+    templates: dict,
+    features: dict,
+    target_size: tuple | None = None,
+    key_fn=None,
+    background: tuple | None = None,
+) -> int:
     loaded_names: set = set()
     sift = cv2.SIFT.create()
 
@@ -121,7 +139,7 @@ def load_templates(folder: str, templates: dict, features: dict, target_size: tu
 
     for icon_path in template_paths:
         try:
-            img = _read_template_image(icon_path)
+            img = _read_template_image(icon_path, background)
             if img is None:
                 print(f"Failed to load template: {icon_path}")
                 continue
@@ -175,7 +193,7 @@ try:
 
         SUB_STATS = echo_stats.get("subStats", {})
 
-    echo_count = load_templates('Echoes', ICON_TEMPLATES, TEMPLATE_FEATURES, (188, 188))
+    echo_count = load_templates('Echoes', ICON_TEMPLATES, TEMPLATE_FEATURES, (188, 188), background=ECHO_BACKGROUND)
     element_count = load_templates('Elements', ELEMENT_TEMPLATES, ELEMENT_FEATURES, key_fn=int)
     cost_count = load_cost_templates()
     print(f"Loaded {echo_count} echo templates, {element_count} element templates, and {cost_count} cost templates")

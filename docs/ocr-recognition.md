@@ -101,6 +101,7 @@ Substat and main-strip rejections live in their own docs.
 - Character splash is Encore's `FormationRoleCard` from the per-character detail endpoint, saved as `<id>.webp` since the pile filename uses an internal codename
 - Weapon icon is Encore's full `Icon`, not `iconMiddle`, since several weapon pairs share an identical `iconMiddle`
 - Echo and element templates come from the frontend's mirrored assets and Encore FetterGroup icons
+- Echo templates keep their alpha and are drawn over the card's own background colour when they load. Transparent pixels still hold leftover colours, so a template flattened any other way carries stripes that SIFT matches as art, and thin echoes lose to unrelated ones
 
 Missing-weapon reference cards for the empty-weapon contract: Lucilla `1109` (signature Freeze Frame `21050086`), Lucy `1511` (Spectral Trigger `21030056`), Rebecca `1308` (Skull Thrasher `21030066`), with Zani `1507` and Blazing Justice `21040036` as the rendered control. Keep raw image keys and player UIDs out of committed docs.
 
@@ -108,7 +109,6 @@ Missing-weapon reference cards for the empty-weapon contract: Lucilla `1109` (si
 
 - Residual substat misreads, each a handful per 30,000 echoes: values highlighted as a max roll (the bright box defeats the threshold), `21%` read as `219`, and rows where both render scales return empty. The lever is fine-tuning tessdata on the card's face, Source Han Sans CN at medium to bold weight, not more heuristics (the font evidence is in [echo-substats.md](echo-substats.md))
 - `resolve_echo_main` with no readable value and no matching name falls to the cost's first legal main, which is HP%. Empty reads are near zero since the grayscale read, but that fallback stays one degradation away from fabricating a stat
-- Echo templates load without their alpha, so colours hidden under transparent pixels match as if they were art. It affects every template that ships alpha, and thin art suffers most: Reminiscence: Suhsin the Inevitable scores under 0.04 on its own card and is named by its set badge alone. Drawing those templates over the card's background lifts it to about 0.3, and needs the full gate
 - FLANN's randomized kd-tree wobbles near-tie confidence between runs, so echo identity flips about twice per 30,000 echoes below confidence ~0.07. Treat a lone low-confidence identity diff in a gate as noise. A deterministic matcher or an abstain floor would end it
 - Forte uses the shared thresholded preprocess and misreads 10 as 0 on soft cards. The site saves an unread level as 10, so a lower level can be saved wrong, while board scores ignore levels. Running the main-strip harness on forte is the cheap first experiment
 - A light or grey card layout can clip the echo main box (`Havoc DMG` read as `avoc DMG`)
