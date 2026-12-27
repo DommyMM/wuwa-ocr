@@ -64,7 +64,8 @@ Only JPEG and PNG are accepted, detected from file magic rather than the filenam
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `5000` | Listen port |
-| `OCR_WORKERS` | `6` | Process pool size, one worker per heavy region. Production runs `10`, and each worker holds its own templates, so this is the main lever on the RAM bill |
+| `OCR_WORKERS` | `6` | Process pool size, one worker per heavy region. Production runs `10` |
+| `OCR_WORKER_IDLE_SECONDS` | `60` | Seconds after the last card before the workers exit. RAM is the bill and idle workers hold most of it, so this is its main lever. Raise it for local work on Windows, where workers can't fork and each start reloads every template |
 | `OCR_OPENCV_THREADS` | `1` | `cv2.setNumThreads` per worker |
 | `OCR_TIMEOUT` | `60` | Seconds before recognition times out |
 | `OCR_RATE_LIMIT` | `10` | OCR requests per minute per client IP. Raise it locally for batch imports |

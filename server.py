@@ -6,13 +6,13 @@ from starlette.datastructures import UploadFile
 import cv2
 import numpy as np
 import json
-from concurrent.futures import ProcessPoolExecutor
 from typing import Any, Optional, cast
 from card import process_card
 from r2_storage import ImageIdentity, R2ImageStore, R2Settings, StorageResult, UnsupportedImageType, identify_image
 from issue_reports import MAX_IMAGE_BYTES, handle_issue_report
 from image_integrity import echo_bed_score, validate_header_dimensions, validate_image_integrity
 from log_events import log_event
+from worker_pool import WorkerPool
 import time
 from collections import defaultdict
 import os
@@ -33,6 +33,7 @@ IS_RAILWAY = bool(os.getenv("RAILWAY_ENVIRONMENT_NAME"))
 # One worker per heavy region (5 echoes and forte) so those six run in one wave and light regions follow
 # Raise if uploads regularly exceed one per second
 MAX_WORKERS = int(os.getenv("OCR_WORKERS", "6"))
+WORKER_IDLE_SECONDS = float(os.getenv("OCR_WORKER_IDLE_SECONDS", "60"))
 OPENCV_THREADS = int(os.getenv("OCR_OPENCV_THREADS", "1"))
 PROCESS_TIMEOUT = int(os.getenv("OCR_TIMEOUT", "60"))
 REQUESTS_PER_MINUTE = int(os.getenv("OCR_RATE_LIMIT", "10"))
@@ -162,34 +163,18 @@ async def lifespan(app: FastAPI):
     r2_image_store = R2ImageStore(R2_SETTINGS)
     print(
         f"Server starting on port {PORT} | railway={IS_RAILWAY} "
-        f"workers={MAX_WORKERS} opencv_threads={OPENCV_THREADS} "
+        f"workers={MAX_WORKERS} worker_idle={WORKER_IDLE_SECONDS:g}s opencv_threads={OPENCV_THREADS} "
         f"r2_upload={R2_SETTINGS.enabled} r2_timeout={R2_SETTINGS.timeout_seconds}s",
         flush=True,
     )
-    # Warm every worker in the background so the first request skips the ~3-7s module and SIFT template load
-    # Not awaited so a failure is non-fatal and doesn't block the port bind or healthcheck
-    loop = asyncio.get_running_loop()
-
-    async def _warm():
-        try:
-            started = time.perf_counter()
-            await asyncio.gather(*[
-                loop.run_in_executor(executor, warm_worker) for _ in range(MAX_WORKERS)
-            ])
-            print(f"import: warmed {MAX_WORKERS} workers in {(time.perf_counter()-started)*1000:.0f}ms", flush=True)
-        except Exception as exc:
-            print(f"import: warmup failed (non-fatal): {exc}", flush=True)
-
-    warm_task = asyncio.create_task(_warm())
     try:
         yield
     finally:
-        warm_task.cancel()
         if active_storage_tasks:
             await asyncio.gather(*active_storage_tasks, return_exceptions=True)
         r2_image_store.close()
         print("Server shutting down", flush=True)
-        executor.shutdown(wait=True)
+        worker_pool.close()
 
 app = FastAPI(lifespan=lifespan)
 def worker_init():
@@ -231,26 +216,7 @@ def process_region_task(task: tuple[str, np.ndarray]) -> dict[str, Any]:
             "elapsedMs": (time.perf_counter() - started) * 1000,
         }
 
-def warm_worker(hold: float = 2.0) -> bool:
-    """Load a worker's modules and SIFT templates at boot instead of on the first request
-
-    Random noise so SIFT finds keypoints and the echo and Tesseract paths all run
-    Trailing sleep keeps the worker busy so the pool spawns all MAX_WORKERS instead of reusing a warm one
-    """
-    rng = np.random.default_rng(0)
-    img = rng.integers(0, 255, (400, 360, 3), dtype=np.uint8)
-    for region in ("character", "weapon", "echo1"):
-        try:
-            process_card(img, region)
-        except Exception:
-            pass
-    time.sleep(hold)
-    return True
-
-executor = ProcessPoolExecutor(
-    max_workers=MAX_WORKERS,
-    initializer=worker_init
-)
+worker_pool = WorkerPool(MAX_WORKERS, WORKER_IDLE_SECONDS, worker_init)
 rate_limiter = RateLimiter(REQUESTS_PER_MINUTE)
 report_rate_limiter = RateLimiter(REPORTS_PER_MINUTE)
 
@@ -582,17 +548,13 @@ async def stream_full_import_image(
         "mediaType": image_identity.content_type,
     }
 
-    loop = asyncio.get_running_loop()
     recognition_started = time.perf_counter()
-
-    async def run_region(region: str) -> dict[str, Any]:
-        return await loop.run_in_executor(executor, process_region_task, (region, crops[region]))
+    tasks = worker_pool.submit_card(process_region_task, [(region, crops[region]) for region in REGION_KEYS])
 
     storage_enabled = r2_image_store.settings.enabled
     # Storage starts alongside recognition so the upload is usually done by the time the response hands out its key
     storage_started_at = time.perf_counter()
     storage_task = start_storage_task(image_bytes, image_identity, scan_id)
-    tasks = [asyncio.create_task(run_region(region)) for region in REGION_KEYS]
     yield ndjson_event({
         "type": "meta",
         "scanId": scan_id,

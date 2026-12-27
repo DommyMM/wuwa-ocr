@@ -90,7 +90,7 @@ async def collect_stream(
     events = []
     with ThreadPoolExecutor(max_workers=len(server.REGION_KEYS)) as test_executor:
         with (
-            patch.object(server, "executor", test_executor),
+            patch.object(server.worker_pool, "submit_card", submit_to(test_executor)),
             patch.object(server, "process_region_task", process_region),
             patch.object(server, "r2_image_store", store),
             patch.object(server, "validate_image_integrity", lambda _image: {
@@ -114,6 +114,11 @@ async def collect_stream(
             if server.active_storage_tasks:
                 await asyncio.gather(*server.active_storage_tasks)
     return events
+
+
+def submit_to(executor):
+    """WorkerPool.submit_card on a test's own executor"""
+    return lambda fn, tasks: [asyncio.get_running_loop().run_in_executor(executor, fn, task) for task in tasks]
 
 
 def successful_region(task):
@@ -203,6 +208,7 @@ class StreamContractTests(unittest.IsolatedAsyncioTestCase):
 
         def timed_region(task):
             started = time.perf_counter()
+            time.sleep(0.05)
             result = successful_region(task)
             recognition_times.append((started, time.perf_counter()))
             return result
@@ -226,7 +232,7 @@ class StreamContractTests(unittest.IsolatedAsyncioTestCase):
         events = []
         with ThreadPoolExecutor(max_workers=len(server.REGION_KEYS)) as test_executor:
             with (
-                patch.object(server, "executor", test_executor),
+                patch.object(server.worker_pool, "submit_card", submit_to(test_executor)),
                 patch.object(server, "process_region_task", successful_region),
                 patch.object(server, "r2_image_store", store),
                 patch.object(server, "validate_image_integrity", lambda _image: {
@@ -361,7 +367,7 @@ class StreamContractTests(unittest.IsolatedAsyncioTestCase):
 
         with ThreadPoolExecutor(max_workers=len(server.REGION_KEYS)) as test_executor:
             with (
-                patch.object(server, "executor", test_executor),
+                patch.object(server.worker_pool, "submit_card", submit_to(test_executor)),
                 patch.object(server, "process_region_task", successful_region),
                 patch.object(server, "r2_image_store", store),
                 patch.object(server, "validate_image_integrity", lambda _image: {

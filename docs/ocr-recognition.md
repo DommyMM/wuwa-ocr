@@ -7,7 +7,7 @@ The backend is a fixed-layout recognizer, not a general OCR service. Import card
 1. `server.py` gates dimensions from the image header before decoding, since `cv2.imdecode` allocates whatever the header declares, then checks the card chrome (see [image-integrity.md](image-integrity.md))
 2. A rejected image stops there, so it reaches neither R2 nor OCR
 3. An accepted image starts its R2 upload and splits into ten fixed regions (`IMPORT_REGIONS`) at the same time
-4. Regions run on a process pool with one worker per heavy region (five echoes and forte), so those six finish in one wave and the light regions follow
+4. Regions run on a process pool with one worker per heavy region (five echoes and forte), so those six finish in one wave and the light regions follow. The pool exists only while cards arrive (`worker_pool.py`)
 5. Each region streams back as it completes, then `done` carries the merged analysis (contract in [README.md](../README.md))
 
 Recognition code lives in `card.py`, vocabularies and templates load in `data.py`, and `Data/` is refreshed from the frontend by `wuwabuilds/scripts/sync_backend.py`.
@@ -47,6 +47,8 @@ Recognition code lives in `card.py`, vocabularies and templates load in `data.py
 - Tesseract is deterministic under load, so parallel captures and sequential re-runs agree read for read. FLANN is the one nondeterministic step (see open items)
 - `requirements.txt` pins every direct dependency to what the production image resolved. `opencv-python-headless`, `numpy` and `Pillow` decide the pixels Tesseract sees, so bumping any of them is an accuracy change that needs a gate in the production image, not a green test suite
 - The process pool is deliberate. A `ThreadPoolExecutor` pushed production median latency from ~690 ms to ~3.9 s
+- Workers are forked by the first card and exit after an idle window, since they sit idle over 99% of the time and forking takes tens of milliseconds. That holds only while every template loads at import in the server process, so a lazy per-worker load brings the cost back on every burst
+- A card's regions are submitted before its R2 upload starts, because the first submit forks and a fork copies any lock the upload thread holds. Workers also let go of the server's sockets, or a connection the server closed stays open to the gateway until they exit
 
 ## Gating a recognition change
 

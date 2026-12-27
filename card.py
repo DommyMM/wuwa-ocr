@@ -860,9 +860,6 @@ WEAP_MARGIN_FLOOR = 0.03
 CHARACTER_ID_NAME = {cid: name for name, cid in CHARACTER_ID_MAP.items()}
 WEAPON_ID_NAME = {wid: name for name, wid in WEAPON_ID_MAP.items()}
 
-_CHARACTER_FEATURES = None
-_WEAPON_FEATURES = None
-
 
 def _resize_max_side(img: np.ndarray, max_side: int) -> np.ndarray:
     h, w = img.shape[:2]
@@ -890,6 +887,10 @@ def _load_asset_features(folder: str, max_side: int) -> dict:
             feats[path.stem] = (kp, des)
     return feats
 
+
+# Loaded at import so forked workers share them, since a worker building its own spends ~2 s on it
+_CHARACTER_FEATURES = _load_asset_features("Characters", CHAR_SIFT_MAX_SIDE)
+_WEAPON_FEATURES = _load_asset_features("Weapons", WEAP_SIFT_MAX_SIDE)
 
 def _match_asset(region: np.ndarray, feats: dict) -> tuple:
     """Top template by SIFT good-match ratio, returning (id, confidence, margin)"""
@@ -1020,9 +1021,6 @@ def recognize_character_asset(region_img: np.ndarray) -> dict:
 
     Level comes from the pill, and a non-Rover SIFT accept falls back to 90 when it is unreadable
     """
-    global _CHARACTER_FEATURES
-    if _CHARACTER_FEATURES is None:
-        _CHARACTER_FEATURES = _load_asset_features("Characters", CHAR_SIFT_MAX_SIDE)
     splash = _resize_max_side(_subcrop(region_img, CHAR_SPLASH_SUBBOX), CHAR_SIFT_MAX_SIDE)
     cid, conf, margin = _match_asset(splash, _CHARACTER_FEATURES)
     parsed = None
@@ -1118,9 +1116,6 @@ def recognize_weapon_asset(region_img: np.ndarray) -> dict:
     A blank panel stays empty (name and id "") so the frontend's signature-weapon fallback applies
     Level comes from its own box on both paths, falling back to 90, or 1 on a blank panel
     """
-    global _WEAPON_FEATURES
-    if _WEAPON_FEATURES is None:
-        _WEAPON_FEATURES = _load_asset_features("Weapons", WEAP_SIFT_MAX_SIDE)
     icon = _resize_max_side(_subcrop(region_img, WEAP_ICON_SUBBOX), WEAP_SIFT_MAX_SIDE)
     wid, conf, margin = _match_asset(icon, _WEAPON_FEATURES)
     if wid and conf >= WEAP_CONF_FLOOR and margin >= WEAP_MARGIN_FLOOR:
