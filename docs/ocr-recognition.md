@@ -90,6 +90,7 @@ Mount a candidate `card.py` over `/app/card.py` for the second run instead of re
 | Proxying the image through Vercel Functions | Vercel would pay function time and origin transfer on every upload |
 | onnxruntime and OMP thread caps as a speedup | 2170 to 2079 ms on 30 images, which is noise |
 | Stacking crops into one `image_to_data` page | Splits `LV.10` into `LV.` and `10`, which zeroed forte. `tess_batch` gives each image its own page, so it is immune. Any single-page stacking must fix the token join and pass a zero-regression diff on `r2-backup/` |
+| Drawing character and weapon templates over the card background like the echo ones | No confident answer changes on real cards, so nothing is gained. Celestial Spiral keeps too few points and confidently takes Cosmic Ripples (whose art differs from the card's) and Training Sword, which the name strip reads right today |
 | `ocrs` (Rust, RTen models) as a faster reader | 5/5 on the scanner's value cells like Tesseract, at 106 ms per process against 108, and 75 ms of that is a text detection net never needed here. Its CLI reads one image per process, it is Latin-only and an early preview. The engine is not the cost, the process spawn is |
 
 Substat and main-strip rejections live in their own docs.

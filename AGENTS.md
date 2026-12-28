@@ -22,7 +22,7 @@ FastAPI service that reads KuroBot build cards for wuwa.build imports.
 - A recognition change is an accuracy change, and so is a bump of `opencv-python-headless`, `numpy` or `Pillow`. Gate it in the production image on `r2-backup/`, following "Gating a recognition change" in `docs/ocr-recognition.md`. A green test suite does not cover it.
 - Check "Rejected approaches" in `docs/ocr-recognition.md` before trying a speedup or a new reader
 - `Data/` comes from `wuwabuilds/scripts/sync_backend.py`, and the service never fetches game data at runtime
-- `card.py` and `Dockerfile` are CRLF in the index and `data.py` is mixed, while the rest is LF. Write a file with its own line endings or the diff is the whole file.
+- `card.py`, `data.py` and `Dockerfile` are CRLF in the index, while the rest is LF. Write a file with its own line endings or the diff is the whole file.
 - This repo is public. Production hosts and service names, detection thresholds with their measurements, and anything that tells a cheater what is checked go in `lb/docs/`, never here
 - Keep raw image keys and player UIDs out of committed docs
 
