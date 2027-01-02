@@ -68,6 +68,24 @@ class EchoPanelTests(unittest.TestCase):
                 self.assertEqual(result["analysis"] is None, empty)
 
 
+class SetBadgeTests(unittest.TestCase):
+    def test_gray_badge_never_reads_as_a_colored_set(self):
+        tidebreaking = data.ELEMENT_TEMPLATES[14]
+        for candidates in ([16, 14, 18], [10, 14], [11, 14]):
+            with self.subTest(candidates=candidates):
+                self.assertEqual(data.determine_element(tidebreaking, candidates), 14)
+
+    def test_colored_badge_never_reads_as_a_gray_set(self):
+        self.assertEqual(data.determine_element(data.ELEMENT_TEMPLATES[16], [14, 16]), 16)
+
+    def test_shape_decides_between_the_two_blues(self):
+        # Cards draw Wishes of Quiet Snowfall in the blue of Reel of Spliced Memories
+        hsv = cv2.cvtColor(data.ELEMENT_TEMPLATES[30], cv2.COLOR_BGR2HSV)
+        hsv[:, :, 0][hsv[:, :, 1] > 40] = 109
+        badge = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+        self.assertEqual(data.determine_element(badge, [24, 30, 31]), 30)
+
+
 class EchoTemplateTests(unittest.TestCase):
     def test_every_template_is_drawn_on_the_card_background(self):
         # A template saved without alpha has leftover colours baked in, which match as art

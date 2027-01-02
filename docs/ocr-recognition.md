@@ -26,7 +26,7 @@ Recognition code lives in `card.py`, vocabularies and templates load in `data.py
 | sequences | HSV pale-pixel ratio per node | Deterministic, never needed OCR |
 | forte | Five nodes in one batched Tesseract spawn | Template matching on `LV.1`-`LV.10` was measured and the classes don't separate. Levels are held to 1 to 10, since the slash can read as a digit, and 0 means unread |
 | echo identity | Cost badge prefilter, SIFT, badge then icon hue on near ties, family badge for Nightmare variants | Cost picks which templates are compared, so a wrong cost names a wrong echo and then a wrong main. The badge is searched a few pixels around its place because slots and uploads shift. Promotion to a Nightmare needs SIFT confidence |
-| echo set | HSV histogram, SIFT only inside a hue cluster, color template when SIFT scores zero | Grayscale sets and same-hue sets can't be split by hue alone |
+| echo set | HSV histogram, SIFT only inside a hue cluster, color template when SIFT scores zero | Grayscale sets and same-hue sets can't be split by hue alone. A badge with almost no color only matches a grayscale set, since an empty histogram scores full marks against every other set |
 | echo main | Plain grayscale at 2x, `--psm 6`, resolved against the legal mains for the echo's cost | Fixed threshold shreds the name row, see [echo-main-strip.md](echo-main-strip.md). A base stat is decided by its first word, since its icon reads as a trailing glyph and an unlevelled value matches no main |
 | echo substats | Fixed row bands, see [echo-substats.md](echo-substats.md) | Row drops are a layout failure, so Tesseract is never asked to find rows |
 
@@ -90,6 +90,7 @@ Mount a candidate `card.py` over `/app/card.py` for the second run instead of re
 | Proxying the image through Vercel Functions | Vercel would pay function time and origin transfer on every upload |
 | onnxruntime and OMP thread caps as a speedup | 2170 to 2079 ms on 30 images, which is noise |
 | Stacking crops into one `image_to_data` page | Splits `LV.10` into `LV.` and `10`, which zeroed forte. `tess_batch` gives each image its own page, so it is immune. Any single-page stacking must fix the token join and pass a zero-regression diff on `r2-backup/` |
+| Template color deciding a set badge when few shape points match | The color score favors some sets whatever the badge shows, like Rite of Gilded Revelation over Pact of Neonlight Leap. Used alone it got 1 in 20 of 175,000 badges wrong, and asking for more shape matches breaks as many reads as it fixes |
 | Drawing character and weapon templates over the card background like the echo ones | No confident answer changes on real cards, so nothing is gained. Celestial Spiral keeps too few points and confidently takes Cosmic Ripples (whose art differs from the card's) and Training Sword, which the name strip reads right today |
 | `ocrs` (Rust, RTen models) as a faster reader | 5/5 on the scanner's value cells like Tesseract, at 106 ms per process against 108, and 75 ms of that is a text detection net never needed here. Its CLI reads one image per process, it is Latin-only and an early preview. The engine is not the cost, the process spawn is |
 

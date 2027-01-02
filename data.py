@@ -211,11 +211,13 @@ _HUE_CLUSTERS = [
     {24, 26, 5, 11},                    # Pact, Rite, Spectro, Radiance (H≈26)
     {25, 7, 38, 40},                    # Halo, Healing, Yearning, Vow (H≈41)
     {29, 4, 16, 17, 34},                # Sound, Aero, Gust, Windward, EvilPurge (H≈77)
-    {1, 10, 30},                        # Glacio, Frosty, QuietSnow (H≈102)
-    {21, 13, 31},                       # Law, Empyrean, Memories (H≈109)
+    {1, 10, 30, 21, 13, 31},            # Glacio, Frosty, QuietSnow (H≈102), Law, Empyrean, Memories (H≈109)
     {12, 19, 23, 6},                    # Midnight, Dream, Thread, Havoc (H≈161)
     {3, 36, 37},                        # Electro, Vigil, Reflection (H≈135)
 ]
+
+# Gray badges have up to 3% colored pixels, colored ones 21% and up
+_GRAY_BADGE_MAX_COLORED = 0.10
 
 def _same_cluster(candidates: list) -> bool:
     """True when all candidates fall within one hue cluster"""
@@ -251,7 +253,7 @@ def determine_element(image, filter_ids):
     hist = cv2.calcHist([hsv], [0], mask, [36], [0, 180])
     cv2.normalize(hist, hist)
 
-    image_colored = cv2.countNonZero(mask)
+    is_gray = cv2.countNonZero(mask) < mask.size * _GRAY_BADGE_MAX_COLORED
 
     scores = []
     for sid in possible:
@@ -260,11 +262,10 @@ def determine_element(image, filter_ids):
         tmpl = ELEMENT_TEMPLATES[sid]
         t_hsv = cv2.cvtColor(tmpl, cv2.COLOR_BGR2HSV)
         t_mask = cv2.inRange(t_hsv, np.array([0, 40, 40]), np.array([180, 255, 255]))
-        if cv2.countNonZero(t_mask) == 0:
-            # Grayscale template (ER, Tidebreaking), scored by hand since HISTCMP_CORREL gives all-zero histograms 1.0
-            # Crop matches when under 3% of pixels (at least 10) are colored, so a little background noise passes
-            total_px = image.shape[0] * image.shape[1]
-            score = 1.0 if image_colored < max(10, int(total_px * 0.03)) else -1.0
+        tmpl_gray = cv2.countNonZero(t_mask) == 0
+        if is_gray or tmpl_gray:
+            # Scored by hand since HISTCMP_CORREL gives an all-zero histogram 1.0 against any other
+            score = 1.0 if is_gray and tmpl_gray else -1.0
         else:
             t_hist = cv2.calcHist([t_hsv], [0], t_mask, [36], [0, 180])
             cv2.normalize(t_hist, t_hist)
