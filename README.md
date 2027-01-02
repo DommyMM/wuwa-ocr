@@ -87,7 +87,7 @@ The backend never fetches game data at runtime. From `wuwabuilds/scripts`, run t
 
 ## Local helpers
 
-- `sync_r2.py` mirrors the R2 bucket into `r2-backup/` and stamps original upload times on file mtimes
+- `sync_r2.py` mirrors the R2 bucket into `r2-backup/` and stamps original upload times on file mtimes. It keeps only the newest database backup and skips `imports/`, and `--fetch <text>` downloads chosen keys to `r2-fetched/`
 - `r2_date_summary.py --since <iso time>` counts local screenshots in a patch window
 - `stage_r2_backfill.py --since <iso time> --clean` stages a filtered folder for the frontend `/bulk-import` page
 - `visualize_regions.py [image]` draws every crop region and sub-box on a card
